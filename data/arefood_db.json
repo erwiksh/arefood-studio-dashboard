@@ -1,0 +1,121 @@
+{
+  "kitchen": {
+    "name": "Kitchen Are Food",
+    "address": "Balun Ijuk, Merawang, Bangka",
+    "coords": {
+      "lat": -2.063645238492834,
+      "lng": 106.07591459446306
+    }
+  },
+  "locations": [
+    {
+      "id": "kos-griya-aghina-1795569928938",
+      "name": "Kos Griya Aghina",
+      "coords": {
+        "lat": -2.0636580242119194,
+        "lng": 106.07533172958493
+      },
+      "distanceFromKitchenMeters": 65
+    },
+    {
+      "id": "kos-hitam-putih-1796283156122",
+      "name": "Kos Hitam Putih",
+      "coords": {
+        "lat": -2.063922364501234,
+        "lng": 106.0733967976298
+      },
+      "distanceFromKitchenMeters": 281
+    },
+    {
+      "id": "kos-sabrina-1796283247723",
+      "name": "Kos Sabrina",
+      "coords": {
+        "lat": -1.8943450315026074,
+        "lng": 106.0938703673262
+      },
+      "distanceFromKitchenMeters": 18931
+    }
+  ],
+  "customers": [],
+  "couriers": [
+    {
+      "courier_id": 1,
+      "courier_name": "Anggi Agista",
+      "phone_number": "08199165788",
+      "vehicle_number": "BN 276",
+      "status": "AVAILABLE",
+      "created_at": "2026-11-25T06:46:00.000Z"
+    }
+  ],
+  "orders": [],
+  "delivery_routes": [],
+  "stock": {
+    "total_produced_today": 0,
+    "updated_at": "2026-12-03T07:37:55.823Z",
+    "daily_productions": [],
+    "raw_materials": [
+      {
+        "id": 1,
+        "name": "Baput Bubuk",
+        "unit": "gram",
+        "current_qty": 450,
+        "min_threshold": 150,
+        "for_menu": "baput"
+      },
+      {
+        "id": 2,
+        "name": "Baput Asli (Bawang Putih Segar)",
+        "unit": "gram",
+        "current_qty": 120,
+        "min_threshold": 200,
+        "for_menu": "baput"
+      },
+      {
+        "id": 3,
+        "name": "Tepung Tapioka",
+        "unit": "gram",
+        "current_qty": 1200,
+        "min_threshold": 500,
+        "for_menu": "both"
+      }
+    ]
+  },
+  "expenses": [],
+  "reconciliations": [],
+  "unfulfilled_orders": [],
+  "marketing_schedule": [],
+  "sop_list": [
+    {
+      "id": 1,
+      "instruction": "Persiapan bahan, marinasi ayam, & masak Nasi Daun Jeruk segar.",
+      "start_time": "08:00",
+      "end_time": "10:00",
+      "done_today": false
+    },
+    {
+      "id": 2,
+      "instruction": "Open PO & penggorengan Ayam Baput/Gepuk kloter makan siang.",
+      "start_time": "10:30",
+      "end_time": "14:00",
+      "done_today": false
+    },
+    {
+      "id": 3,
+      "instruction": "Pengantaran kloter sore/malam sesuai urutan rute GIS terdekat dari kitchen.",
+      "start_time": "16:30",
+      "end_time": "20:30",
+      "done_today": false
+    }
+  ],
+  "operational_logs": [
+    {
+      "date": "2026-12-03",
+      "mulai_at": null,
+      "produksi_at": null,
+      "selesai_produksi_at": null,
+      "start_pengantaran_at": null,
+      "selesai_operasional_at": null
+    }
+  ],
+  "storage_mode": "mysql"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Are Food Studio",
+  "description": "Sistem Kasir POS, Manajemen Stok, Keuangan, dan Optimasi Rute Pengantaran Geospasial (GIS) untuk bisnis kuliner Are Food Balun Ijuk.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

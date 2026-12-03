@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Are Food - Warm Ghibli Studio Dashboard</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ghibli: {
+                            green: '#4A6B53',
+                            lightgreen: '#6B8E72',
+                            softgreen: '#EAF0EB',
+                            cream: '#FDFBF7',
+                            softcream: '#F4EBD9',
+                            warmcream: '#EADBBF',
+                            accent: '#D9825B',
+                            dark: '#2C3A2E'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Quicksand', 'Comfortaa', 'Segoe UI', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet.js (Map & Geospatial) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Chart.js (Analytics) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        #map { height: 380px; width: 100%; border-radius: 1.25rem; }
+        .ghibli-card {
+            background: #ffffff;
+            border: 2px solid #F4EBD9;
+            box-shadow: 0 8px 20px -6px rgba(74, 107, 83, 0.08);
+            border-radius: 1.25rem;
+        }
+        .ghibli-btn-active {
+            background-color: #4A6B53 !important;
+            color: #FDFBF7 !important;
+            box-shadow: 0 4px 12px rgba(74, 107, 83, 0.25);
+        }
+    </style>
+</head>
+<body class="bg-ghibli-cream font-sans text-ghibli-dark min-h-screen flex flex-col">
+
+    <!-- Ghibli Header -->
+    <header class="bg-ghibli-green text-ghibli-cream shadow-sm sticky top-0 z-50 rounded-b-2xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-ghibli-softcream flex items-center justify-center text-ghibli-green font-bold text-xl shadow-inner border border-ghibli-warmcream">
+                        🌿
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold tracking-wide text-ghibli-cream">ARE FOOD STUDIO</h1>
+                        <p class="text-xs text-ghibli-softgreen">Warm Home-Cooked Goodness • Balun Ijuk</p>
+                    </div>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-6 text-xs text-ghibli-softgreen font-semibold">
+                    <div class="flex items-center space-x-2 bg-ghibli-dark/20 px-3 py-1.5 rounded-full border border-ghibli-lightgreen/30">
+                        <i class="fa-solid fa-house-chimney text-ghibli-warmcream"></i>
+                        <span>Kitchen Base: Balun Ijuk</span>
+                    </div>
+                    <div class="flex items-center space-x-2 bg-ghibli-dark/20 px-3 py-1.5 rounded-full border border-ghibli-lightgreen/30">
+                        <i class="fa-solid fa-clock text-ghibli-warmcream"></i>
+                        <span id="liveClock">00:00:00 WIB</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Sidebar Navigation -->
+        <aside class="lg:col-span-3 space-y-4">
+            <div class="ghibli-card p-3 space-y-1.5">
+                <button onclick="switchTab('pos')" id="tab-pos" class="w-full text-left px-4 py-3 rounded-xl flex items-center space-x-3 font-bold text-sm transition ghibli-btn-active">
+                    <i class="fa-solid fa-store w-5 text-center"></i>
+                    <span>Kasir Pesanan (POS)</span>
+                </button>
+                <button onclick="switchTab('geo')" id="tab-geo" class="w-full text-left px-4 py-3 rounded-xl flex items-center space-x-3 font-bold text-sm transition text-ghibli-green hover:bg-ghibli-softgreen">
+                    <i class="fa-solid fa-map-location-dot w-5 text-center"></i>
+                    <span>Rute Antar (GIS)</span>
+                </button>
+                <button onclick="switchTab('stock')" id="tab-stock" class="w-full text-left px-4 py-3 rounded-xl flex items-center justify-between font-bold text-sm transition text-ghibli-green hover:bg-ghibli-softgreen">
+                    <div class="flex items-center space-x-3">
+                        <i class="fa-solid fa-boxes-stacked w-5 text-center text-ghibli-accent"></i>
+                        <span>Manajemen Stok Harian</span>
+                    </div>
+                    <span id="badge-stock" class="bg-emerald-600 text-white text-xs px-2 py-0.5 rounded-full font-bold">Aman</span>
+                </button>
+                <button onclick="switchTab('finance')" id="tab-finance" class="w-full text-left px-4 py-3 rounded-xl flex items-center space-x-3 font-bold text-sm transition text-ghibli-green hover:bg-ghibli-softgreen">
+                    <i class="fa-solid fa-piggy-bank w-5 text-center"></i>
+                    <span>Keuangan & Kasbon</span>
+                </button>
+                <button onclick="switchTab('marketing')" id="tab-marketing" class="w-full text-left px-4 py-3 rounded-xl flex items-center space-x-3 font-bold text-sm transition text-ghibli-green hover:bg-ghibli-softgreen">
+                    <i class="fa-solid fa-scroll w-5 text-center"></i>
+                    <span>SOP & Schedule</span>
+                </button>
+            </div>
+
+            <!-- Kas & Piutang Summary -->
+            <div class="bg-ghibli-green text-ghibli-cream rounded-2xl p-5 shadow-sm space-y-3 border-2 border-ghibli-lightgreen">
+                <h3 class="text-xs uppercase tracking-wider font-bold text-ghibli-softcream flex items-center justify-between">
+                    <span>Ringkasan Omset Harian</span>
+                    <i class="fa-solid fa-basket-shopping"></i>
+                </h3>
+                <div class="space-y-1">
+                    <p class="text-xs text-ghibli-softgreen">Total Omset Pesanan:</p>
+                    <p class="text-2xl font-black text-ghibli-cream" id="sidebarTotalRevenue">Rp 0</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs pt-3 border-t border-ghibli-lightgreen/50">
+                    <div>
+                        <span class="text-ghibli-softcream block">Uang Masuk:</span>
+                        <span class="font-bold text-ghibli-cream" id="sidebarPaid">Rp 0</span>
+                    </div>
+                    <div>
+                        <span class="text-ghibli-softcream block">Belum Bayar:</span>
+                        <span class="font-bold text-amber-200" id="sidebarUnpaid">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="lg:col-span-9">
+
+            <!-- TAB 1: INPUT PESANAN (POS) -->
+            <section id="sec-pos" class="space-y-6">
+                <div class="ghibli-card p-6">
+                    <h2 class="text-lg font-bold text-ghibli-green mb-4 flex items-center space-x-2">
+                        <i class="fa-solid fa-pen-to-square text-ghibli-accent"></i>
+                        <span>Input Pesanan Baru (Auto-Stock & Auto-Recommend)</span>
+                    </h2>
+
+                    <form id="orderForm" onsubmit="submitOrder(event)" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-ghibli-green uppercase mb-1">Nama Pemesan</label>
+                                <input type="text" id="custName" oninput="checkRepeatCustomer(this.value)" required placeholder="Ketik nama (misal: Ewi)" class="w-full px-3.5 py-2.5 border-2 border-ghibli-softcream rounded-xl focus:outline-none focus:border-ghibli-green bg-ghibli-cream text-sm">
+                                <span id="recommendationNotice" class="text-[11px] text-ghibli-accent font-bold hidden block mt-1"></span>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-ghibli-green uppercase mb-1">Tujuan Kos (Balun Ijuk)</label>
+                                <select id="custLocation" onchange="toggleNewLocationInput()" required class="w-full px-3.5 py-2.5 border-2 border-ghibli-softcream rounded-xl focus:outline-none focus:border-ghibli-green bg-ghibli-cream text-sm font-semibold">
+                                    <option value="">-- Pilih Kos Goal --</option>
+                                    <option value="Ide Kost">Ide Kost (~84m)</option>
+                                    <option value="Kos Galeyo">Kos Galeyo (~231m)</option>
+                                    <option value="Kos Gloria 1">Kos Gloria 1 (~302m)</option>
+                                    <option value="Kos Putri Lenny">Kos Putri Lenny (~360m)</option>
+                                    <option value="Kos Bali Kencana">Kos Bali Kencana (~375m)</option>
+                                    <option value="Kos Pelangi 2">Kos Pelangi 2 (~424m)</option>
+                                    <option value="Wisma Ubebe">Wisma Ubebe (~429m)</option>
+                                    <option value="Kost Griya 8">Kost Griya 8 (~708m)</option>
+                                    <option value="Kos Muslimah 1">Kos Muslimah 1 (~709m)</option>
+                                    <option value="Kos Serena">Kos Serena (~1.018m)</option>
+                                    <option value="NEW_LOCATION" class="font-bold text-ghibli-accent bg-ghibli-softcream">+ Tambah Kos Baru...</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-ghibli-green uppercase mb-1">No. Kamar / Detail (Opsional)</label>
+                                <input type="text" id="roomDetail" placeholder="Kosongkan jika ambil di depan" class="w-full px-3.5 py-2.5 border-2 border-ghibli-softcream rounded-xl focus:outline-none focus:border-ghibli-green bg-ghibli-cream text-sm">
+                            </div>
+                        </div>
+
+                        <!-- Form Tambah Lokasi Baru -->
+                        <div id="newLocationContainer" class="hidden bg-ghibli-softgreen/50 p-4 rounded-xl border-2 border-ghibli-lightgreen space-y-3">
+                            <h4 class="text-xs font-bold text-ghibli-green uppercase flex items-center space-x-1">
+                                <i class="fa-solid fa-map-pin text-ghibli-accent"></i>
+                                <span>Input Nama Kos & Koordinat GPS Baru (Agar Muncul di Rute GIS)</span>
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <input type="text" id="newKosName" placeholder="Nama Kos Baru" class="w-full px-3 py-2 border rounded-lg text-xs bg-white">
+                                <input type="text" id="newKosLat" placeholder="Latitude (-2.0640)" class="w-full px-3 py-2 border rounded-lg text-xs bg-white">
+                                <input type="text" id="newKosLng" placeholder="Longitude (106.0760)" class="w-full px-3 py-2 border rounded-lg text-xs bg-white">
+                            </div>
+                            <button type="button" onclick="addNewLocationToSystem()" class="px-3 py-2 bg-ghibli-green text-white font-bold text-xs rounded-lg hover:bg-ghibli-dark transition">
+                                Simpan Kos Baru ke Peta Rute
+                            </button>
+                        </div>
+
+                        <!-- Menu Utama Selection -->
+                        <div class="border-t-2 border-ghibli-softcream pt-4">
+                            <label class="block text-xs font-bold text-ghibli-green uppercase mb-2">Paket Menu Utama</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="border-2 border-ghibli-softcream p-3.5 rounded-xl flex items-center space-x-3 cursor-pointer hover:bg-ghibli-softgreen/40 transition">
+                                    <input type="radio" name="mainMenu" value="baput_packet" onchange="calcTotal()" checked class="text-ghibli-green focus:ring-ghibli-green">
+                                    <div class="text-sm">
+                                        <p class="font-bold text-ghibli-dark">Nasi Daun Jeruk + Ayam Baput</p>
+                                        <p class="text-xs font-bold text-ghibli-lightgreen">Rp 13.000 / porsi</p>
+                                    </div>
+                                </label>
+                                <label class="border-2 border-ghibli-softcream p-3.5 rounded-xl flex items-center space-x-3 cursor-pointer hover:bg-ghibli-softgreen/40 transition">
+                                    <input type="radio" name="mainMenu" value="gepuk_packet" onchange="calcTotal()" class="text-ghibli-green focus:ring-ghibli-green">
+                                    <div class="text-sm">
+                                        <p class="font-bold text-ghibli-dark">Nasi Biasa + Ayam Gepuk (Isi 2 jika kecil)</p>
+                                        <p class="text-xs font-bold text-ghibli-lightgreen">Rp 15.000 / porsi</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Quantity & Add-ons -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-t-2 border-ghibli-softcream pt-4">
+                            <div>
+                                <label class="block text-xs font-bold text-ghibli-green uppercase mb-1">Jumlah Porsi Utama</label>
+                                <input type="number" id="mainQty" min="1" value="1" onchange="calcTotal()" class="w-full px-3.5 py-2 border-2 border-ghibli-softcream rounded-xl focus:outline-none focus:border-ghibli-green bg-ghibli-cream text-sm font-bold">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-ghibli-green uppercase mb-1">Ayam Saja (Min. 2 Pcs)</label>
+                                <select id="alaCarteType" onchange="calcTotal()" class="w-full px-3 py-2 border-2 border-ghibli-softcream rounded-xl text-xs bg-ghibli-cream mb-1">
+                                    <option value="none">Tanpa Tambahan Ayam Saja</option>
+                                    <option value="baput">Ayam Baput Saja (Rp 10.000/pc)</option>
+                                    <option value="gepuk">Ayam Gepuk Saja (Rp 12.000/pc)</option>
+                                </select>
+                                <input type="number" id="alaCarteQty" min="0" value="0" placeholder="Jumlah Pcs" onchange="calcTotal()" class="w-full px-3 py-1.5 border border-ghibli-softcream rounded-lg text-xs bg-ghibli-cream">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-ghibli-green uppercase mb-1">Request Extra / Add-ons</label>
+                                <div class="space-y-1.5 text-xs">
+                                    <label class="flex items-center space-x-2">
+                                        <input type="checkbox" id="addNasi" onchange="calcTotal()" class="rounded text-ghibli-green">
+                                        <span>Tambah Nasi (+Rp 3.000)</span>
+                                    </label>
+                                    <label class="flex items-center space-x-2">
+                                        <input type="checkbox" id="addSaosBaput" onchange="calcTotal()" class="rounded text-ghibli-green">
+                                        <span>Double Saos Baput (+Rp 1.000)</span>
+                                    </label>
+                                    <label class="flex items-center space-x-2">
+                                        <input type="checkbox" id="addSaosGepuk" onchange="calcTotal()" class="rounded text-ghibli-green">
+                                        <span>Double Saos Gepuk (+Rp 3.000)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Special Request & Payment Status -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-t-2 border-ghibli-softcream pt-4">
+                            <div>
+                                <label class="block text-xs font-bold text-ghibli-green uppercase mb-1">Catatan Ayam / Sambal</label>
+                                <input type="text" id="specialReq" placeholder="Dada / Paha / Sambal Dipisah" class="w-full px-3.5 py-2 border-2 border-ghibli-softcream rounded-xl text-xs bg-ghibli-cream">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-ghibli-green uppercase mb-1">Metode Bayar</label>
+                                <select id="payMethod" required class="w-full px-3.5 py-2 border-2 border-ghibli-softcream rounded-xl text-xs bg-ghibli-cream">
+                                    <option value="CASH">Cash / Tunai</option>
+                                    <option value="QRIS">QRIS / Digital</option>
+                                    <option value="TRANSFER">Transfer Bank</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-ghibli-accent uppercase mb-1">Status Bayar (Take Note)</label>
+                                <select id="payStatus" required class="w-full px-3.5 py-2 border-2 border-ghibli-accent/40 rounded-xl text-xs bg-cream-50 font-bold text-ghibli-dark">
+                                    <option value="PAID">LUNAS (Sudah Dibayar)</option>
+                                    <option value="UNPAID">BELUM BAYAR (Dianter Dulu)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bg-ghibli-softcream/60 p-4 rounded-2xl flex items-center justify-between border-2 border-ghibli-warmcream">
+                            <div>
+                                <span class="text-xs text-ghibli-dark uppercase block font-bold">Total Tagihan Pesanan:</span>
+                                <span class="text-2xl font-black text-ghibli-green" id="calculatedTotal">Rp 13.000</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button type="button" onclick="markUnfulfilledPrompt()" class="px-3.5 py-2.5 bg-amber-100 text-amber-900 text-xs font-bold rounded-xl border border-amber-300 hover:bg-amber-200 transition">
+                                    <i class="fa-solid fa-ban mr-1"></i> Catat Stok Habis
+                                </button>
+                                <button type="submit" class="px-5 py-2.5 bg-ghibli-green text-white font-bold text-sm rounded-xl hover:bg-ghibli-dark transition shadow-md">
+                                    <i class="fa-solid fa-paper-plane mr-1"></i> Simpan Pesanan
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Recent Orders Table -->
+                <div class="ghibli-card p-6">
+                    <h3 class="text-md font-bold text-ghibli-green mb-3 flex items-center justify-between">
+                        <span>Daftar Pesanan & Status Pengantaran</span>
+                        <span class="text-xs text-ghibli-lightgreen font-bold" id="orderCountLabel">0 Pesanan</span>
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs text-ghibli-dark">
+                            <thead class="bg-ghibli-softgreen text-ghibli-green font-bold uppercase border-b-2 border-ghibli-softcream">
+                                <tr>
+                                    <th class="p-3">Waktu</th>
+                                    <th class="p-3">Pemesan</th>
+                                    <th class="p-3">Tujuan Kos</th>
+                                    <th class="p-3">Status Bayar</th>
+                                    <th class="p-3 text-center">Status Kirim (GIS)</th>
+                                    <th class="p-3 text-right">Total Omset</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody" class="divide-y divide-ghibli-softcream">
+                                <!-- Dynamic Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: GEOSPATIAL & ROUTING (GIS) -->
+            <section id="sec-geo" class="space-y-6 hidden">
+                <div class="ghibli-card p-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-2">
+                        <div>
+                            <h2 class="text-lg font-bold text-ghibli-green flex items-center space-x-2">
+                                <i class="fa-solid fa-route text-ghibli-accent"></i>
+                                <span>Peta Rute Antar Aktif (Balun Ijuk)</span>
+                            </h2>
+                            <p class="text-xs text-ghibli-lightgreen font-semibold">Urutan otomatis dari yang terdekat ke terjauh dari Kitchen Are Food</p>
+                        </div>
+                        <span class="text-xs font-bold px-3.5 py-1.5 bg-ghibli-softgreen text-ghibli-green rounded-full border border-ghibli-lightgreen">
+                            Base: Kitchen Are Food (-2.0636, 106.0759)
+                        </span>
+                    </div>
+
+                    <div id="map" class="shadow-inner border-2 border-ghibli-softcream mb-6"></div>
+
+                    <h3 class="text-md font-bold text-ghibli-green mb-3">Daftar Antrian Rute Kurir (Otomatis Bersih Jika Selesai Diantar)</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs text-ghibli-dark">
+                            <thead class="bg-ghibli-softgreen text-ghibli-green font-bold uppercase border-b-2 border-ghibli-softcream">
+                                <tr>
+                                    <th class="p-3">Urutan</th>
+                                    <th class="p-3">Kos Tujuan</th>
+                                    <th class="p-3">Nama Pemesan</th>
+                                    <th class="p-3">Jarak dari Kitchen</th>
+                                    <th class="p-3">Estimasi Waktu</th>
+                                    <th class="p-3 text-center">Aksi Kurir</th>
+                                </tr>
+                            </thead>
+                            <tbody id="geoRouteBody" class="divide-y divide-ghibli-softcream">
+                                <!-- Dynamic GIS Route Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: MANAJEMEN STOK HARIAN (OTOMATIS BERKURANG) -->
+            <section id="sec-stock" class="space-y-6 hidden">
+                <div class="ghibli-card p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-lg font-bold text-ghibli-green flex items-center space-x-2">
+                                <i class="fa-solid fa-boxes-stacked text-ghibli-accent"></i>
+                                <span>Kontrol Stok Bahan Harian Are Food</span>
+                            </h2>
+                            <p class="text-xs text-ghibli-lightgreen">Stok berkurang otomatis saat pesanan disimpan.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                        <!-- Stok 1 -->
+                        <div class="bg-ghibli-softcream/40 p-4 rounded-2xl border-2 border-ghibli-softcream space-y-2">
+                            <h4 class="font-bold text-ghibli-dark text-sm">Nasi Daun Jeruk + Ayam Baput</h4>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-ghibli-lightgreen font-bold">Sisa Porsi:</span>
+                                <input type="number" id="stockBaput" value="30" onchange="checkStockAlert()" class="w-20 px-2 py-1 border rounded font-black text-center bg-white text-ghibli-green">
+                            </div>
+                            <div id="alertBaput" class="text-[11px] font-bold px-2 py-1 rounded bg-emerald-100 text-emerald-800 text-center">STOK AMAN</div>
+                        </div>
+
+                        <!-- Stok 2 -->
+                        <div class="bg-ghibli-softcream/40 p-4 rounded-2xl border-2 border-ghibli-softcream space-y-2">
+                            <h4 class="font-bold text-ghibli-dark text-sm">Nasi Biasa + Ayam Gepuk</h4>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-ghibli-lightgreen font-bold">Sisa Porsi:</span>
+                                <input type="number" id="stockGepuk" value="30" onchange="checkStockAlert()" class="w-20 px-2 py-1 border rounded font-black text-center bg-white text-ghibli-green">
+                            </div>
+                            <div id="alertGepuk" class="text-[11px] font-bold px-2 py-1 rounded bg-emerald-100 text-emerald-800 text-center">STOK AMAN</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: KEUANGAN & KASBON -->
+            <section id="sec-finance" class="space-y-6 hidden">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="ghibli-card p-6 md:col-span-1 space-y-4">
+                        <h3 class="text-md font-bold text-ghibli-green">Input Pengeluaran Harian</h3>
+                        <form id="expForm" onsubmit="submitExpense(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-ghibli-green uppercase mb-1">Keterangan</label>
+                                <input type="text" id="expDesc" required placeholder="Bensin / Ayam" class="w-full px-3.5 py-2 border-2 border-ghibli-softcream rounded-xl text-xs bg-ghibli-cream">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-ghibli-green uppercase mb-1">Nominal (Rp)</label>
+                                <input type="number" id="expAmount" required min="1" placeholder="25000" class="w-full px-3.5 py-2 border-2 border-ghibli-softcream rounded-xl text-xs bg-ghibli-cream">
+                            </div>
+                            <button type="submit" class="w-full py-2.5 bg-ghibli-green text-white font-bold text-xs rounded-xl hover:bg-ghibli-dark transition">Simpan Pengeluaran</button>
+                        </form>
+                    </div>
+
+                    <div class="ghibli-card p-6 md:col-span-2 space-y-4">
+                        <h3 class="text-md font-bold text-ghibli-green">Audit Kas & Catatan Kasbon</h3>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                            <div class="bg-ghibli-softcream/40 p-3 rounded-xl border border-ghibli-softcream">
+                                <span class="text-ghibli-lightgreen font-bold block">Total Omset:</span>
+                                <span class="text-base font-black text-ghibli-dark" id="finRevenue">Rp 0</span>
+                            </div>
+                            <div class="bg-ghibli-softcream/40 p-3 rounded-xl border border-ghibli-softcream">
+                                <span class="text-ghibli-lightgreen font-bold block">Pengeluaran:</span>
+                                <span class="text-base font-black text-red-700" id="finExpenses">Rp 0</span>
+                            </div>
+                            <div class="bg-ghibli-softcream/40 p-3 rounded-xl border border-ghibli-softcream col-span-2 sm:col-span-1">
+                                <span class="text-ghibli-lightgreen font-bold block">Piutang (Belum Bayar):</span>
+                                <span class="text-base font-black text-amber-700" id="finUnpaid">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: MARKETING & SOP (DENGAN TABEL LIST RAPI) -->
+            <section id="sec-marketing" class="space-y-6 hidden">
+                <div class="ghibli-card p-6 space-y-6">
+                    <div>
+                        <h2 class="text-lg font-bold text-ghibli-green mb-1">Daftar Jadwal Marketing & SOP Dapur Are Food</h2>
+                        <p class="text-xs text-ghibli-lightgreen">Daftar tabel terstruktur untuk acuan kerja harian.</p>
+                    </div>
+
+                    <!-- Table 1: Jadwal Marketing -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-ghibli-green flex items-center space-x-2">
+                                <i class="fa-solid fa-bullhorn text-ghibli-accent"></i>
+                                <span>Tabel List Jadwal Marketing & Broadcast</span>
+                            </h3>
+                            <button onclick="addMarketingRow()" class="px-3 py-1 bg-ghibli-green text-white text-xs font-bold rounded-lg hover:bg-ghibli-dark">+ Tambah Jadwal</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-ghibli-dark border-2 border-ghibli-softcream rounded-xl">
+                                <thead class="bg-ghibli-softgreen text-ghibli-green font-bold uppercase">
+                                    <tr>
+                                        <th class="p-3 w-1/4">Waktu / Jam</th>
+                                        <th class="p-3 w-3/4">Agenda Kegiatan Promosi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="marketingTableBody" class="divide-y divide-ghibli-softcream bg-white">
+                                    <tr>
+                                        <td class="p-3 font-bold">10:00 WIB</td>
+                                        <td class="p-3">Broadcast WA Story Teaser Menu Makan Siang</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-bold">11:30 WIB</td>
+                                        <td class="p-3">Post Story IG Foto Nasi Daun Jeruk & Gepuk</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-bold">16:00 WIB</td>
+                                        <td class="p-3">Remind Slot Pengantaran Makan Malam Anak Kos</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Table 2: SOP Dapur -->
+                    <div class="space-y-3 pt-4 border-t-2 border-ghibli-softcream">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-ghibli-green flex items-center space-x-2">
+                                <i class="fa-solid fa-list-check text-ghibli-accent"></i>
+                                <span>Tabel List SOP Kualitas Dapur & Pengantaran</span>
+                            </h3>
+                            <button onclick="addSopRow()" class="px-3 py-1 bg-ghibli-green text-white text-xs font-bold rounded-lg hover:bg-ghibli-dark">+ Tambah SOP</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-ghibli-dark border-2 border-ghibli-softcream rounded-xl">
+                                <thead class="bg-ghibli-softgreen text-ghibli-green font-bold uppercase">
+                                    <tr>
+                                        <th class="p-3 w-16 text-center">No</th>
+                                        <th class="p-3">Instruksi Standar Operasional (SOP)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sopTableBody" class="divide-y divide-ghibli-softcream bg-white">
+                                    <tr>
+                                        <td class="p-3 text-center font-bold">1</td>
+                                        <td class="p-3">Nasi Daun Jeruk dimasak segar & wangi gurih alami.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 text-center font-bold">2</td>
+                                        <td class="p-3">Ayam Baput digoreng garing renyah di luar, empuk di dalam.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 text-center font-bold">3</td>
+                                        <td class="p-3">Ayam Gepuk porsi standar (isi 2 jika ukuran ayam kecil, harga tetap Rp 15.000).</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 text-center font-bold">4</td>
+                                        <td class="p-3">Pengantaran diurutkan otomatis sesuai titik GIS terdekat dari kitchen.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Application Script Engine -->
+    <script>
+        const kitchenCoords = [-2.063645238492834, 106.07591459446306];
+        let kosLocations = [
+            { name: "Ide Kost", coords: [-2.0642671072716756, 106.07545325454316] },
+            { name: "Kos Galeyo", coords: [-2.0631909727918263, 106.07794372145086] },
+            { name: "Kos Gloria 1", coords: [-2.0639681574828135, 106.07861643253501] },
+            { name: "Kos Putri Lenny", coords: [-2.0645578605213357, 106.07902412827818] },
+            { name: "Kos Bali Kencana", coords: [-2.063514591614977, 106.0793028944629] },
+            { name: "Kos Pelangi 2", coords: [-2.0633252946914737, 106.07970453863989] },
+            { name: "Wisma Ubebe", coords: [-2.0626172006064927, 106.07963567189292] },
+            { name: "Kost Griya 8", coords: [-2.060697982119365, 106.08159904876132] },
+            { name: "Kos Muslimah 1", coords: [-2.060095185609925, 106.08121444560227] },
+            { name: "Kos Serena", coords: [-2.067620395353865, 106.08410142329757] }
+        ];
+
+        let orders = [];
+        let unfulfilledOrders = [];
+        let expenses = [];
+        let mapObj = null;
+
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('liveClock').innerText = now.toLocaleTimeString('id-ID') + ' WIB';
+        }, 1000);
+
+        function switchTab(tabKey) {
+            ['pos', 'geo', 'stock', 'finance', 'marketing'].forEach(key => {
+                document.getElementById(`sec-${key}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${key}`);
+                btn.className = "w-full text-left px-4 py-3 rounded-xl flex items-center space-x-3 font-bold text-sm transition text-ghibli-green hover:bg-ghibli-softgreen";
+            });
+
+            document.getElementById(`sec-${tabKey}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabKey}`);
+            activeBtn.className = "w-full text-left px-4 py-3 rounded-xl flex items-center space-x-3 font-bold text-sm transition ghibli-btn-active";
+
+            if (tabKey === 'geo' && mapObj) {
+                setTimeout(() => mapObj.invalidateSize(), 200);
+            }
+        }
+
+        function checkRepeatCustomer(name) {
+            const notice = document.getElementById('recommendationNotice');
+            const locationSelect = document.getElementById('custLocation');
+            const cleanName = name.trim().toLowerCase();
+
+            if (!cleanName) {
+                notice.classList.add('hidden');
+                return;
+            }
+
+            const foundOrder = orders.slice().reverse().find(o => o.customer.toLowerCase() === cleanName);
+            if (foundOrder) {
+                notice.classList.remove('hidden');
+                notice.innerText = `💡 Rekomendasi: Terakhir pesan di ${foundOrder.kosName}`;
+                locationSelect.value = foundOrder.kosName;
+            } else {
+                notice.classList.add('hidden');
+            }
+        }
+
+        function toggleNewLocationInput() {
+            const selectVal = document.getElementById('custLocation').value;
+            const container = document.getElementById('newLocationContainer');
+            if (selectVal === 'NEW_LOCATION') {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        function addNewLocationToSystem() {
+            const name = document.getElementById('newKosName').value.trim();
+            const lat = parseFloat(document.getElementById('newKosLat').value);
+            const lng = parseFloat(document.getElementById('newKosLng').value);
+
+            if (!name || isNaN(lat) || isNaN(lng)) {
+                alert('Mohon isi nama kos, latitude, dan longitude dengan benar!');
+                return;
+            }
+
+            kosLocations.push({ name: name, coords: [lat, lng] });
+
+            const select = document.getElementById('custLocation');
+            const newOpt = document.createElement('option');
+            newOpt.value = name;
+            newOpt.text = `${name} (Lokasi Baru)`;
+            newOpt.selected = true;
+            select.insertBefore(newOpt, select.options[select.options.length - 1]);
+
+            document.getElementById('newLocationContainer').classList.add('hidden');
+            document.getElementById('newKosName').value = '';
+            document.getElementById('newKosLat').value = '';
+            document.getElementById('newKosLng').value = '';
+
+            initGIS();
+            alert(`Berhasil menambahkan ${name} ke sistem dan peta rute GIS!`);
+        }
+
+        function calcTotal() {
+            const menuType = document.querySelector('input[name="mainMenu"]:checked').value;
+            const mainQty = parseInt(document.getElementById('mainQty').value) || 0;
+            let unitPrice = (menuType === 'baput_packet') ? 13000 : 15000;
+            let total = mainQty * unitPrice;
+
+            const alaType = document.getElementById('alaCarteType').value;
+            const alaQty = parseInt(document.getElementById('alaCarteQty').value) || 0;
+            if (alaType === 'baput') total += alaQty * 10000;
+            if (alaType === 'gepuk') total += alaQty * 12000;
+
+            if (document.getElementById('addNasi').checked) total += 3000;
+            if (document.getElementById('addSaosBaput').checked) total += 1000;
+            if (document.getElementById('addSaosGepuk').checked) total += 3000;
+
+            document.getElementById('calculatedTotal').innerText = `Rp ${total.toLocaleString('id-ID')}`;
+            return total;
+        }
+
+        function checkStockAlert() {
+            const baput = parseInt(document.getElementById('stockBaput').value) || 0;
+            const gepuk = parseInt(document.getElementById('stockGepuk').value) || 0;
+
+            updateStockBadge('Baput', baput);
+            updateStockBadge('Gepuk', gepuk);
+        }
+
+        function updateStockBadge(item, val) {
+            const badge = document.getElementById(`alert${item}`);
+            const navBadge = document.getElementById('badge-stock');
+            if (val <= 5) {
+                badge.className = "text-[11px] font-bold px-2 py-1 rounded bg-red-100 text-red-800 text-center";
+                badge.innerText = "STOK MENIPIS / HABIS!";
+                navBadge.className = "bg-red-600 text-white text-xs px-2 py-0.5 rounded-full font-bold";
+                navBadge.innerText = "Kritis";
+            } else {
+                badge.className = "text-[11px] font-bold px-2 py-1 rounded bg-emerald-100 text-emerald-800 text-center";
+                badge.innerText = "STOK AMAN";
+                navBadge.className = "bg-emerald-600 text-white text-xs px-2 py-0.5 rounded-full font-bold";
+                navBadge.innerText = "Aman";
+            }
+        }
+
+        // STOK OTOMATIS BERKURANG SAAT PESANAN DISIMPAN
+        function deductStock(menuType, qty) {
+            if (menuType === 'baput_packet') {
+                let current = parseInt(document.getElementById('stockBaput').value) || 0;
+                document.getElementById('stockBaput').value = Math.max(0, current - qty);
+            } else if (menuType === 'gepuk_packet') {
+                let current = parseInt(document.getElementById('stockGepuk').value) || 0;
+                document.getElementById('stockGepuk').value = Math.max(0, current - qty);
+            }
+            checkStockAlert();
+        }
+
+        async function submitOrder(e) {
+            e.preventDefault();
+            const total = calcTotal();
+            const menuType = document.querySelector('input[name="mainMenu"]:checked').value;
+            const mainQty = parseInt(document.getElementById('mainQty').value) || 1;
+            const menuName = (menuType === 'baput_packet') ? "Nasi Daun Jeruk + Ayam Baput" : "Nasi Biasa + Ayam Gepuk";
+
+            const kosName = document.getElementById('custLocation').value;
+            if(kosName === 'NEW_LOCATION' || !kosName) {
+                alert('Silakan pilih atau masukkan nama kos tujuan yang valid terlebih dahulu!');
+                return;
+            }
+
+            const roomNum = document.getElementById('roomDetail').value.trim();
+            const fullAddress = roomNum ? `${kosName} (${roomNum})` : kosName;
+            const payStatus = document.getElementById('payStatus').value;
+            const custName = document.getElementById('custName').value;
+
+            // PANGGIL FUNGSI PENGURANGAN STOK OTOMATIS
+            deductStock(menuType, mainQty);
+
+            const payload = {
+                customer_name: custName,
+                address_text: fullAddress,
+                total_price: total
+            };
+
+            try {
+                await fetch('api_orders.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (err) {
+                console.log('Mode lokal tersimpan');
+            }
+
+            const newOrder = {
+                id: Date.now(),
+                time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+                customer: custName,
+                kosName: kosName,
+                location: fullAddress,
+                items: `${menuName} (${mainQty}x)`,
+                specialReq: document.getElementById('specialReq').value || '-',
+                payMethod: document.getElementById('payMethod').value,
+                payStatus: payStatus,
+                deliveryStatus: 'MENUNGGU_KURIR',
+                total: total
+            };
+
+            orders.push(newOrder);
+            updateUI();
+            initGIS();
+            document.getElementById('orderForm').reset();
+            document.getElementById('recommendationNotice').classList.add('hidden');
+            calcTotal();
+            alert('Pesanan berhasil disimpan, stok otomatis berkurang, & rute GIS diperbarui!');
+        }
+
+        function markDelivered(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (order) {
+                order.deliveryStatus = 'SUDAH_DIANTAR';
+                updateUI();
+                initGIS();
+            }
+        }
+
+        function togglePayStatus(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (order) {
+                order.payStatus = (order.payStatus === 'PAID') ? 'UNPAID' : 'PAID';
+                updateUI();
+            }
+        }
+
+        function markUnfulfilledPrompt() {
+            const cust = prompt("Nama Pemesan / Kos:");
+            if (!cust) return;
+            const item = prompt("Item Dipesan:");
+            const reason = prompt("Alasan Gagal ('STOK_HABIS' atau 'BELUM_PRODUKSI'):", "STOK_HABIS");
+            const price = parseInt(prompt("Estimasi Nilai Omset Hilang (Rp):", "15000")) || 0;
+
+            unfulfilledOrders.push({
+                time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+                customer: cust,
+                item: item,
+                reason: reason === 'STOK_HABIS' ? 'Kehabisan Stok Bahan' : 'Belum Diproduksi',
+                lostRevenue: price
+            });
+            updateUI();
+        }
+
+        function submitExpense(e) {
+            e.preventDefault();
+            const desc = document.getElementById('expDesc').value;
+            const amount = parseInt(document.getElementById('expAmount').value) || 0;
+            expenses.push({ desc, amount });
+            document.getElementById('expForm').reset();
+            updateUI();
+        }
+
+        // TAMBAH BARIS TABEL JADWAL MARKETING
+        function addMarketingRow() {
+            const time = prompt("Masukkan Jam (Contoh: 19:00 WIB):");
+            const activity = prompt("Masukkan Agenda Promosi:");
+            if(!time || !activity) return;
+
+            const tbody = document.getElementById('marketingTableBody');
+            tbody.innerHTML += `
+                <tr>
+                    <td class="p-3 font-bold">${time}</td>
+                    <td class="p-3">${activity}</td>
+                </tr>
+            `;
+        }
+
+        // TAMBAH BARIS TABEL SOP DAPUR
+        function addSopRow() {
+            const sopText = prompt("Masukkan Poin Instruksi SOP Baru:");
+            if(!sopText) return;
+
+            const tbody = document.getElementById('sopTableBody');
+            const rowCount = tbody.rows.length + 1;
+            tbody.innerHTML += `
+                <tr>
+                    <td class="p-3 text-center font-bold">${rowCount}</td>
+                    <td class="p-3">${sopText}</td>
+                </tr>
+            `;
+        }
+
+        async function loadOrdersFromDB() {
+            try {
+                const response = await fetch('api_orders.php');
+                const data = await response.json();
+                
+                orders = data.map(item => ({
+                    id: item.order_id,
+                    time: item.order_date ? item.order_date.substring(11, 16) : '00:00',
+                    customer: item.customer_name,
+                    kosName: item.address_text.split(' (')[0] || 'Kos Balun Ijuk',
+                    location: item.address_text,
+                    items: 'Paket Are Food',
+                    specialReq: '-',
+                    payMethod: 'CASH',
+                    payStatus: 'PAID',
+                    deliveryStatus: 'MENUNGGU_KURIR',
+                    total: parseFloat(item.total_price)
+                }));
+                
+                updateUI();
+                initGIS();
+            } catch (err) {
+                console.log('Mode offline');
+            }
+        }
+
+        function getDistanceKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function updateUI() {
+            const tbody = document.getElementById('ordersTableBody');
+            tbody.innerHTML = '';
+            orders.forEach(o => {
+                const isPaid = o.payStatus === 'PAID';
+                const statusBadge = isPaid 
+                    ? `<span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-bold rounded-lg flex items-center space-x-1 w-max">
+                        <i class="fa-solid fa-circle-check"></i><span>LUNAS</span>
+                       </span>`
+                    : `<div class="flex items-center space-x-2">
+                        <span class="px-2.5 py-1 bg-amber-100 text-amber-900 font-bold rounded-lg flex items-center space-x-1 w-max border border-amber-300">
+                            <i class="fa-solid fa-clock text-amber-700"></i><span>BELUM BAYAR</span>
+                        </span>
+                        <button onclick="togglePayStatus(${o.id})" class="px-2 py-1 bg-ghibli-green text-white text-[10px] font-bold rounded hover:bg-ghibli-dark">Lunas</button>
+                       </div>`;
+
+                const deliveryBadge = (o.deliveryStatus === 'SUDAH_DIANTAR')
+                    ? `<span class="px-2.5 py-1 bg-gray-100 text-gray-700 font-bold rounded-lg flex items-center space-x-1 w-max">
+                        <i class="fa-solid fa-check-double text-emerald-600"></i><span>SUDAH DIANTAR</span>
+                       </span>`
+                    : `<button onclick="markDelivered(${o.id})" class="px-3 py-1.5 bg-ghibli-accent text-white font-bold text-xs rounded-xl hover:bg-amber-800 transition shadow">
+                        <i class="fa-solid fa-truck-ram-box mr-1"></i> Selesai Diantar
+                       </button>`;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-3">${o.time}</td>
+                        <td class="p-3 font-bold">${o.customer}</td>
+                        <td class="p-3"><span class="px-2.5 py-1 bg-ghibli-softcream rounded-lg text-ghibli-dark font-semibold border border-ghibli-warmcream">${o.location}</span></td>
+                        <td class="p-3">${statusBadge}</td>
+                        <td class="p-3 text-center">${deliveryBadge}</td>
+                        <td class="p-3 text-right font-black text-ghibli-green">Rp ${o.total.toLocaleString('id-ID')}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('orderCountLabel').innerText = `${orders.length} Pesanan`;
+
+            const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0);
+            const paidRevenue = orders.filter(o => o.payStatus === 'PAID').reduce((sum, o) => sum + o.total, 0);
+            const unpaidRevenue = orders.filter(o => o.payStatus === 'UNPAID').reduce((sum, o) => sum + o.total, 0);
+            const totalExp = expenses.reduce((sum, e) => sum + e.amount, 0);
+
+            document.getElementById('sidebarTotalRevenue').innerText = `Rp ${totalRevenue.toLocaleString('id-ID')}`;
+            document.getElementById('sidebarPaid').innerText = `Rp ${paidRevenue.toLocaleString('id-ID')}`;
+            document.getElementById('sidebarUnpaid').innerText = `Rp ${unpaidRevenue.toLocaleString('id-ID')}`;
+
+            document.getElementById('finRevenue').innerText = `Rp ${totalRevenue.toLocaleString('id-ID')}`;
+            document.getElementById('finExpenses').innerText = `Rp ${totalExp.toLocaleString('id-ID')}`;
+            document.getElementById('finUnpaid').innerText = `Rp ${unpaidRevenue.toLocaleString('id-ID')}`;
+        }
+
+        function initGIS() {
+            if (mapObj) mapObj.remove();
+            mapObj = L.map('map').setView(kitchenCoords, 16);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(mapObj);
+
+            L.marker(kitchenCoords).addTo(mapObj)
+                .bindPopup("<b>Kitchen Are Food</b><br>Titik Produksi Utama")
+                .openPopup();
+
+            const activeOrders = orders.filter(o => o.deliveryStatus !== 'SUDAH_DIANTAR');
+            const activeKosNames = [...new Set(activeOrders.map(o => o.kosName))];
+            
+            const geoBody = document.getElementById('geoRouteBody');
+            geoBody.innerHTML = '';
+
+            if (activeKosNames.length === 0) {
+                geoBody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-ghibli-lightgreen italic font-bold">Semua pesanan sudah selesai diantar. Rute kurir kosong!</td></tr>`;
+                return;
+            }
+
+            const activeLocations = kosLocations.filter(loc => activeKosNames.includes(loc.name));
+
+            const calculatedRoutes = activeLocations.map(loc => {
+                const distKm = getDistanceKm(kitchenCoords[0], kitchenCoords[1], loc.coords[0], loc.coords[1]);
+                const meters = Math.round(distKm * 1000);
+                const matchingOrders = activeOrders.filter(o => o.kosName === loc.name);
+                const customersText = matchingOrders.map(o => o.customer).join(', ');
+                const firstOrderId = matchingOrders[0] ? matchingOrders[0].id : null;
+
+                return {
+                    name: loc.name,
+                    customer: customersText,
+                    firstOrderId: firstOrderId,
+                    coords: `${loc.coords[0].toFixed(5)}, ${loc.coords[1].toFixed(5)}`,
+                    meters: meters,
+                    eta: Math.ceil(meters / 200) + 1,
+                    latLng: loc.coords
+                };
+            }).sort((a, b) => a.meters - b.meters);
+
+            calculatedRoutes.forEach((r, idx) => {
+                geoBody.innerHTML += `
+                    <tr>
+                        <td class="p-3 font-black text-ghibli-green">#${idx + 1}</td>
+                        <td class="p-3 font-bold text-ghibli-dark">${r.name}</td>
+                        <td class="p-3 font-semibold text-ghibli-dark">${r.customer}</td>
+                        <td class="p-3 font-bold text-ghibli-green">${r.meters} meter</td>
+                        <td class="p-3 font-semibold">${r.eta} menit</td>
+                        <td class="p-3 text-center">
+                            <button onclick="markDelivered(${r.firstOrderId})" class="px-3 py-1 bg-ghibli-accent text-white font-bold text-xs rounded-lg hover:bg-amber-800 transition">
+                                Selesaikan Pengantaran
+                            </button>
+                        </td>
+                    </tr>
+                `;
+
+                L.marker(r.latLng).addTo(mapObj)
+                    .bindPopup(`<b>Antrian #${idx + 1}: ${r.name}</b><br>Pemesan: ${r.customer}<br>Jarak: ${r.meters} meter`);
+            });
+        }
+
+        window.onload = () => {
+            loadOrdersFromDB();
+            calcTotal();
+            checkStockAlert();
+        };
+    </script>
+</body>
+</html>
